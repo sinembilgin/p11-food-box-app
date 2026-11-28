@@ -4,6 +4,7 @@ import '../data/sensor_repository.dart';
 import '../logic/app_state.dart';
 import '../logic/freshness_service.dart';
 import '../models/measurement.dart';
+import '../services/notification_service.dart';
 import 'category_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -17,6 +18,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Measurement? _measurement;
   String? _error;
   Timer? _timer;
+  FreshnessStatus? _lastStatus;
 
   @override
   void initState() {
@@ -35,6 +37,16 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final m = await sensorRepository.getLatest();
       if (!mounted) return;
+      final status = FreshnessService.evaluate(m, selectedCategory.value).status;
+      if (_lastStatus != null &&
+          _lastStatus != status &&
+          status != FreshnessStatus.fresh) {
+        NotificationService.show(
+          status == FreshnessStatus.spoiled ? 'Food spoiled' : 'Food at risk',
+          'Check your food box.',
+        );
+      }
+      _lastStatus = status;
       setState(() {
         _measurement = m;
         _error = null;
@@ -70,6 +82,12 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: const Text('Food Storage'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.notifications_active_outlined),
+            tooltip: 'Test notification',
+            onPressed: () =>
+                NotificationService.show('Test', 'Notifications are working'),
+          ),
           IconButton(
             icon: const Icon(Icons.category_outlined),
             tooltip: 'Food category',
@@ -152,7 +170,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     Text(
                       'Last update: ${TimeOfDay.fromDateTime(m.timestamp).format(context)}',
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: Colors.grey),
+                      style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],
                 );

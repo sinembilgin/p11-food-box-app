@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 import 'screens/alerts_screen.dart';
 import 'screens/home_screen.dart';
+import 'services/notification_service.dart';
 
-void main() => runApp(const FoodBoxApp());
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await NotificationService.init();
+  runApp(const FoodBoxApp());
+}
 
 class FoodBoxApp extends StatelessWidget {
   const FoodBoxApp({super.key});
