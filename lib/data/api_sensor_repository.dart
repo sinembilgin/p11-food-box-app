@@ -19,11 +19,53 @@ class _Reading {
 
 class ApiSensorRepository implements SensorRepository {
   final _client = http.Client();
+  String? _token;
+
+  Future<String> _ensureToken({bool forceRefresh = false}) async {
+    if (!forceRefresh && _token != null && _token!.isNotEmpty) {
+      return _token!;
+    }
+    final loginUri = Uri.parse('${ApiConfig.baseUrl}/api/auth/login');
+    final response = await _client
+        .post(
+          loginUri,
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'emailOrUserName': ApiConfig.loginEmailOrUserName,
+            'password': ApiConfig.loginPassword,
+          }),
+        )
+        .timeout(const Duration(seconds: 8));
+
+    if (response.statusCode != 200) {
+      throw Exception('Login failed with status ${response.statusCode}');
+    }
+
+    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+    final token = decoded['token'] as String?;
+    if (token == null || token.isEmpty) {
+      throw Exception('Login response did not contain a token');
+    }
+    _token = token;
+    return token;
+  }
 
   Future<dynamic> _get(String path, [Map<String, String>? query]) async {
     final uri = Uri.parse('${ApiConfig.baseUrl}$path')
         .replace(queryParameters: query);
-    final response = await _client.get(uri).timeout(const Duration(seconds: 8));
+
+    var token = await _ensureToken();
+    var response = await _client
+        .get(uri, headers: {'Authorization': 'Bearer $token'})
+        .timeout(const Duration(seconds: 8));
+
+    if (response.statusCode == 401) {
+      token = await _ensureToken(forceRefresh: true);
+      response = await _client
+          .get(uri, headers: {'Authorization': 'Bearer $token'})
+          .timeout(const Duration(seconds: 8));
+    }
+
     if (response.statusCode != 200) {
       throw Exception('Server returned ${response.statusCode} for $path');
     }
