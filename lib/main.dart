@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+
 import 'screens/alerts_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/history_screen.dart';
 import 'services/notification_service.dart';
 
 Future<void> main() async {
@@ -32,12 +34,12 @@ class RootScreen extends StatefulWidget {
 class _RootScreenState extends State<RootScreen> {
   int _index = 0;
 
-  // History and Settings are placeholders until Sueda's screens are merged.
-  final _pages = const [
-    HomeScreen(),
-    Center(child: Text('History (coming soon)')),
-    AlertsScreen(),
-    Center(child: Text('Settings (coming soon)')),
+  // Settings is a placeholder until its implementation is completed.
+  final _pages = [
+    const HomeScreen(),
+    HistoryScreen(measurements: HistoryScreen.generateMockData()),
+    const AlertsScreen(),
+    const Center(child: Text('Settings (coming soon)')),
   ];
 
   @override
@@ -51,9 +53,13 @@ class _RootScreenState extends State<RootScreen> {
           NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
           NavigationDestination(icon: Icon(Icons.show_chart), label: 'History'),
           NavigationDestination(
-              icon: Icon(Icons.notifications_outlined), label: 'Alerts'),
+            icon: Icon(Icons.notifications_outlined),
+            label: 'Alerts',
+          ),
           NavigationDestination(
-              icon: Icon(Icons.settings_outlined), label: 'Settings'),
+            icon: Icon(Icons.settings_outlined),
+            label: 'Settings',
+          ),
         ],
       ),
     );
