@@ -25,8 +25,10 @@ class NotificationService {
     _ready = true;
   }
 
-  static Future<void> show(String title, String body) async {
-    if (!_ready) return;
+  static Future<void> show(String title, String body, {int id = 0}) async {
+    if (!_ready) {
+      await init();
+    }
     const darwinDetails = DarwinNotificationDetails(
       presentAlert: true,
       presentSound: true,
@@ -45,7 +47,7 @@ class NotificationService {
       macOS: darwinDetails,
     );
     await _plugin.show(
-      id: 0,
+      id: id,
       title: title,
       body: body,
       notificationDetails: details,
