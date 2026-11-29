@@ -12,9 +12,12 @@ class NotificationService {
       requestSoundPermission: true,
     );
     await _plugin.initialize(
-      settings: const InitializationSettings(android: android, iOS: darwin),
+      settings: const InitializationSettings(
+        android: android,
+        iOS: darwin,
+        macOS: darwin,
+      ),
     );
-    // Android 13+ asks for notification permission at runtime.
     await _plugin
         .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin>()
@@ -24,6 +27,12 @@ class NotificationService {
 
   static Future<void> show(String title, String body) async {
     if (!_ready) return;
+    const darwinDetails = DarwinNotificationDetails(
+      presentAlert: true,
+      presentSound: true,
+      presentBanner: true,
+      presentList: true,
+    );
     const details = NotificationDetails(
       android: AndroidNotificationDetails(
         'food_box_alerts',
@@ -32,12 +41,8 @@ class NotificationService {
         importance: Importance.high,
         priority: Priority.high,
       ),
-      iOS: DarwinNotificationDetails(
-        presentAlert: true,
-        presentSound: true,
-        presentBanner: true,
-        presentList: true,
-      ),
+      iOS: darwinDetails,
+      macOS: darwinDetails,
     );
     await _plugin.show(
       id: 0,
