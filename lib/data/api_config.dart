@@ -6,4 +6,8 @@ static const useFakeData = false;
 static const baseUrl = 'http://192.168.1.117:5020';
 
 static const deviceCode = 'box-01';
+
+/// Credentials used to acquire JWT token from /api/auth/login.
+static const loginEmailOrUserName = 'baran';
+static const loginPassword = 'demo123';
 }
