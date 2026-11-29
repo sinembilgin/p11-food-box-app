@@ -1,9 +1,9 @@
 class ApiConfig {
 /// Set false when the backend is reachable from the phone.
-static const useFakeData = true;
+static const useFakeData = false;
 
-/// TODO: replace with the address Baran gives (e.g. http://192.168.1.20:5000)
-static const baseUrl = 'http://192.168.1.20:5000';
+/// Local Mac IP + SmartFoodBox.Api HTTP port.
+static const baseUrl = 'http://192.168.1.117:5020';
 
 static const deviceCode = 'box-01';
 }
