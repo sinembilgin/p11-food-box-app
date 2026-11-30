@@ -1,5 +1,7 @@
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import '../logic/app_state.dart';
+
 class NotificationService {
   static final _plugin = FlutterLocalNotificationsPlugin();
   static bool _ready = false;
@@ -26,6 +28,9 @@ class NotificationService {
   }
 
   static Future<void> show(String title, String body, {int id = 0}) async {
+    if (!notificationsEnabled.value) {
+      return;
+    }
     if (!_ready) {
       await init();
     }

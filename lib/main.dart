@@ -35,11 +35,11 @@ class RootScreen extends StatefulWidget {
 class _RootScreenState extends State<RootScreen> {
   int _index = 0;
 
-  final _pages = [
-    const HomeScreen(),
-    HistoryScreen(measurements: HistoryScreen.generateMockData()),
-    const AlertsScreen(),
-    const SettingsScreen(),
+  final _pages = const [
+    HomeScreen(),
+    HistoryScreen(),
+    AlertsScreen(),
+    SettingsScreen(),
   ];
 
   @override

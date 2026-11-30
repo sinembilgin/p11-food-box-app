@@ -1,63 +1,65 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 
+import '../data/api_sensor_repository.dart';
 import '../models/measurement.dart';
 
-class HistoryScreen extends StatelessWidget {
-  final List<Measurement> measurements;
+class HistoryScreen extends StatefulWidget {
+  final List<Measurement>? initialMeasurements;
 
-  const HistoryScreen({super.key, required this.measurements});
+  const HistoryScreen({super.key, this.initialMeasurements});
 
+  @override
+  State<HistoryScreen> createState() => _HistoryScreenState();
+}
+
+class _HistoryScreenState extends State<HistoryScreen> {
   static const Color backgroundColor = Color(0xFFF4F7FB);
   static const Color primaryText = Color(0xFF1F2937);
   static const Color secondaryText = Color(0xFF64748B);
   static const Color temperatureColor = Color(0xFF3B82F6);
   static const Color humidityColor = Color(0xFF06B6D4);
 
-  // Mock measurements for testing.
-  static List<Measurement> generateMockData() {
-    final now = DateTime.now();
+  final ApiSensorRepository _repository = ApiSensorRepository();
+  List<Measurement> _measurements = [];
+  bool _isLoading = true;
+  String? _errorMessage;
 
-    final temperatures = [
-      4.2,
-      4.5,
-      4.8,
-      4.6,
-      5.2,
-      4.9,
-      4.7,
-      4.4,
-      4.8,
-      4.5,
-      4.3,
-      4.2,
-      4.4,
-    ];
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialMeasurements != null) {
+      _measurements = List<Measurement>.from(widget.initialMeasurements!);
+      _isLoading = false;
+    }
+    _loadHistory();
+  }
 
-    final humidities = [
-      65.0,
-      67.0,
-      66.0,
-      70.0,
-      68.0,
-      72.0,
-      69.0,
-      67.0,
-      65.0,
-      68.0,
-      66.0,
-      64.0,
-      65.0,
-    ];
+  Future<void> _loadHistory() async {
+    if (_measurements.isEmpty) {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = null;
+      });
+    } else {
+      _errorMessage = null;
+    }
 
-    return List.generate(
-      temperatures.length,
-      (index) => Measurement(
-        temperature: temperatures[index],
-        humidity: humidities[index],
-        timestamp: now.subtract(Duration(hours: 24 - index * 2)),
-      ),
-    );
+    try {
+      final data = await _repository.getLast24Hours();
+      if (!mounted) return;
+      setState(() {
+        _measurements = data;
+        _isLoading = false;
+        _errorMessage = null;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _isLoading = false;
+        _errorMessage = 'Could not load 24h sensor history from backend.';
+      });
+    }
   }
 
   @override
@@ -65,9 +67,8 @@ class HistoryScreen extends StatelessWidget {
     final now = DateTime.now();
     final startTime = now.subtract(const Duration(hours: 24));
 
-    // Filter and sort measurements from the last 24 hours.
     final filteredMeasurements =
-        measurements
+        _measurements
             .where(
               (measurement) =>
                   !measurement.timestamp.isBefore(startTime) &&
@@ -76,10 +77,16 @@ class HistoryScreen extends StatelessWidget {
             .toList()
           ..sort((a, b) => a.timestamp.compareTo(b.timestamp));
 
+    final effectiveMeasurements =
+        filteredMeasurements.isNotEmpty ? filteredMeasurements : _measurements;
+
     return Scaffold(
       backgroundColor: backgroundColor,
       body: SafeArea(
+        child: RefreshIndicator(
+        onRefresh: _loadHistory,
         child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(24),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -127,7 +134,7 @@ class HistoryScreen extends StatelessWidget {
                 title: 'Temperature History',
                 unit: '°C',
                 color: temperatureColor,
-                data: filteredMeasurements,
+                data: effectiveMeasurements,
                 startTime: startTime,
                 isTemperature: true,
               ),
@@ -138,15 +145,39 @@ class HistoryScreen extends StatelessWidget {
                 title: 'Humidity History',
                 unit: '%',
                 color: humidityColor,
-                data: filteredMeasurements,
+                data: effectiveMeasurements,
                 startTime: startTime,
                 isTemperature: false,
               ),
 
+              if (_isLoading && effectiveMeasurements.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 24),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+              if (_errorMessage != null && effectiveMeasurements.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          _errorMessage!,
+                          style: const TextStyle(color: Colors.redAccent),
+                        ),
+                      ),
+                      TextButton(
+                        onPressed: _loadHistory,
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  ),
+                ),
               const SizedBox(height: 16),
             ],
           ),
         ),
+      ),
       ),
     );
   }
