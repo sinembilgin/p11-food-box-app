@@ -3,44 +3,46 @@ import 'package:flutter/material.dart';
 import '../data/api_config.dart';
 import '../logic/app_state.dart';
 import '../services/notification_service.dart';
+import '../theme/app_design.dart';
 
 class SettingsScreen extends StatefulWidget {
-  const SettingsScreen({super.key});
+const SettingsScreen({super.key});
 
-  @override
-  State<SettingsScreen> createState() => _SettingsScreenState();
+@override
+State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  static const Color backgroundColor = Color(0xFFF4F7FB);
-  static const Color primaryText = Color(0xFF1F2937);
-  static const Color secondaryText = Color(0xFF64748B);
-  static const Color accentColor = Color(0xFF3B82F6);
+bool useCelsius = true;
 
-  bool useCelsius = true;
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: backgroundColor,
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+@override
+Widget build(BuildContext context) {
+return Scaffold(
+  backgroundColor: AppColors.mainBackground,
+  body: SafeArea(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(AppLayout.horizontalMargin),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: AppLayout.cardWidth),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
                 'Settings',
                 style: TextStyle(
-                  fontSize: 24,
+                  fontSize: AppFontSizes.screenTitle,
                   fontWeight: FontWeight.bold,
-                  color: primaryText,
+                  color: AppColors.primaryText,
                 ),
               ),
               const SizedBox(height: 6),
               const Text(
                 'Manage your device and preferences',
-                style: TextStyle(fontSize: 14, color: secondaryText),
+                style: TextStyle(
+                  fontSize: AppFontSizes.description,
+                  color: AppColors.secondaryText,
+                ),
               ),
               const SizedBox(height: 24),
               _buildCard(
@@ -48,13 +50,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 title: 'Device Information',
                 children: [
                   _buildInfoRow('Device Name', 'Smart Food Box'),
-                  const Divider(height: 24),
+                  const Divider(height: 24, color: AppColors.divider),
                   _buildInfoRow('Device ID', ApiConfig.deviceCode),
-                  const Divider(height: 24),
+                  const Divider(height: 24, color: AppColors.divider),
                   _buildInfoRow('Backend API', ApiConfig.baseUrl),
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: AppLayout.cardSpacing),
               _buildCard(
                 icon: Icons.notifications_outlined,
                 title: 'Notification Settings',
@@ -71,17 +73,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                 Text(
                                   'Push Notifications',
                                   style: TextStyle(
-                                    fontSize: 14,
+                                    fontSize: AppFontSizes.cardLabel,
                                     fontWeight: FontWeight.w500,
-                                    color: primaryText,
+                                    color: AppColors.primaryText,
                                   ),
                                 ),
                                 SizedBox(height: 4),
                                 Text(
                                   'Alert on Risk or Spoiled status',
                                   style: TextStyle(
-                                    fontSize: 12,
-                                    color: secondaryText,
+                                    fontSize: AppFontSizes.timestamp,
+                                    color: AppColors.secondaryText,
                                   ),
                                 ),
                               ],
@@ -89,7 +91,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                           Switch(
                             value: enabled,
-                            activeThumbColor: accentColor,
+                            activeThumbColor: AppColors.primaryBlue,
                             onChanged: (value) async {
                               notificationsEnabled.value = value;
                               if (value) {
@@ -107,75 +109,74 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
         ),
       ),
-    );
-  }
+    ),
+  ),
+);
+}
 
-  Widget _buildCard({
-    required IconData icon,
-    required String title,
-    required List<Widget> children,
-  }) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+Widget _buildCard({
+required IconData icon,
+required String title,
+required List<Widget> children,
+}) {
+return Container(
+  width: double.infinity,
+  padding: const EdgeInsets.all(20),
+  decoration: BoxDecoration(
+    color: AppColors.cardBackground,
+    borderRadius: BorderRadius.circular(AppLayout.cardCornerRadius),
+    border: Border.all(color: AppColors.divider),
+  ),
+  child: Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Row(
         children: [
-          Row(
-            children: [
-              Icon(icon, color: accentColor, size: 22),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w600,
-                    color: primaryText,
-                  ),
-                ),
+          Icon(icon, color: AppColors.primaryBlue, size: 22),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              title,
+              style: const TextStyle(
+                fontSize: AppFontSizes.sectionTitle,
+                fontWeight: FontWeight.w600,
+                color: AppColors.primaryText,
               ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          ...children,
-        ],
-      ),
-    );
-  }
-
-  Widget _buildInfoRow(String label, String value) {
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            label,
-            style: const TextStyle(fontSize: 14, color: secondaryText),
-          ),
-        ),
-        Flexible(
-          child: Text(
-            value,
-            textAlign: TextAlign.end,
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-              color: primaryText,
             ),
           ),
+        ],
+      ),
+      const SizedBox(height: 20),
+      ...children,
+    ],
+  ),
+);
+}
+
+Widget _buildInfoRow(String label, String value) {
+return Row(
+  children: [
+    Expanded(
+      child: Text(
+        label,
+        style: const TextStyle(
+          fontSize: AppFontSizes.cardLabel,
+          color: AppColors.secondaryText,
         ),
-      ],
-    );
-  }
+      ),
+    ),
+    Flexible(
+      child: Text(
+        value,
+        textAlign: TextAlign.end,
+        style: const TextStyle(
+          fontSize: AppFontSizes.cardLabel,
+          fontWeight: FontWeight.w500,
+          color: AppColors.primaryText,
+        ),
+      ),
+    ),
+  ],
+);
+}
 }
