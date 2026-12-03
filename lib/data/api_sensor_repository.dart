@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import '../models/alert_item.dart';
 import '../models/measurement.dart';
 import 'api_config.dart';
+import 'api_secrets.dart';
 import 'sensor_repository.dart';
 
 class _Reading {
@@ -31,8 +32,8 @@ class ApiSensorRepository implements SensorRepository {
           loginUri,
           headers: {'Content-Type': 'application/json'},
           body: jsonEncode({
-            'emailOrUserName': ApiConfig.loginEmailOrUserName,
-            'password': ApiConfig.loginPassword,
+            'emailOrUserName': ApiSecrets.username,
+            'password': ApiSecrets.password,
           }),
         )
         .timeout(const Duration(seconds: 8));
