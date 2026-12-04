@@ -38,7 +38,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = 'Could not load items: \$e';
+        _error = 'Could not load items: $e';
         _loading = false;
       });
     }
@@ -63,13 +63,13 @@ class _ItemsScreenState extends State<ItemsScreen> {
       await _load();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('\${item.name} marked as consumed')),
+          SnackBar(content: Text('${item.name} marked as consumed')),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Consume failed: \$e')),
+          SnackBar(content: Text('Consume failed: $e')),
         );
       }
     } finally {
@@ -82,7 +82,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
     final reason = await showDialog<String>(
       context: context,
       builder: (ctx) => SimpleDialog(
-        title: Text('Waste reason - \${item.name}'),
+        title: Text('Waste reason - ${item.name}'),
         children: [
           SimpleDialogOption(
             onPressed: () => Navigator.pop(ctx, 'Expired'),
@@ -107,13 +107,13 @@ class _ItemsScreenState extends State<ItemsScreen> {
       await _load();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('\${item.name} logged as wasted (\$reason)')),
+          SnackBar(content: Text('${item.name} logged as wasted ($reason)')),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Waste failed: \$e')),
+          SnackBar(content: Text('Waste failed: $e')),
         );
       }
     } finally {
