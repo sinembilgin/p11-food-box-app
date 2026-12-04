@@ -150,12 +150,23 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                     )
                   : Padding(
                       padding: const EdgeInsets.all(AppLayout.horizontalMargin),
-                      child: Text(
-                        _error!,
-                        style: const TextStyle(
-                          fontSize: AppFontSizes.description,
-                          color: AppColors.secondaryText,
-                        ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _error!,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: AppFontSizes.description,
+                              color: AppColors.secondaryText,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          TextButton(
+                            onPressed: _load,
+                            child: const Text('Retry'),
+                          ),
+                        ],
                       ),
                     ),
             )
