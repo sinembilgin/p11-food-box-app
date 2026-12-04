@@ -107,15 +107,6 @@ class _HomeScreenState extends State<HomeScreen> {
         actions: [
           IconButton(
             icon: const Icon(
-              Icons.notifications_active_outlined,
-              color: AppColors.primaryBlue,
-            ),
-            tooltip: 'Test notification',
-            onPressed: () =>
-                NotificationService.show('Test', 'Notifications are working'),
-          ),
-          IconButton(
-            icon: const Icon(
               Icons.category_outlined,
               color: AppColors.primaryBlue,
             ),
