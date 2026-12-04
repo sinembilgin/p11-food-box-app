@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 
 import '../models/alert_item.dart';
 import '../models/device_status.dart';
+import '../models/food_item.dart';
 import '../models/measurement.dart';
 import 'api_config.dart';
 import 'sensor_repository.dart';
@@ -144,4 +145,46 @@ return DeviceStatus(
   lastSeenAt: seen == null ? null : DateTime.parse(seen).toLocal(),
 );
 }
+
+  Future<void> _postAuth(String path, Map<String, dynamic> body) async {
+    final uri = Uri.parse('\${ApiConfig.baseUrl}\$path');
+    final res = await http.post(
+      uri,
+      headers: {
+        'Authorization': 'Bearer \$token',
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode(body),
+    );
+    if (res.statusCode < 200 || res.statusCode >= 300) {
+      throw Exception('POST \$path failed (\${res.statusCode}): \${res.body}');
+    }
+  }
+
+  @override
+  Future<List<FoodItem>> getItems() async {
+    final list = _asMapList(
+      await _getAuth('/api/boxes/\${ApiConfig.deviceCode}/items'),
+    );
+    return list.map(FoodItem.fromJson).toList();
+  }
+
+  @override
+  Future<void> consumeItem(String itemId, double quantity) async {
+    await _postAuth(
+      '/api/items/\$itemId/consume',
+      {'consumedQuantity': quantity},
+    );
+  }
+
+  @override
+  Future<void> wasteItem(String itemId, double quantity, String reason) async {
+    await _postAuth(
+      '/api/items/\$itemId/waste',
+      {
+        'wastedQuantity': quantity,
+        'reason': reason,
+      },
+    );
+  }
 }

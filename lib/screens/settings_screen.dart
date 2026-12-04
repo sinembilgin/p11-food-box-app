@@ -15,7 +15,6 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  bool useCelsius = true;
 
   Future<void> _editBaseUrl(BuildContext context) async {
     final controller = TextEditingController(text: ApiConfig.baseUrl);

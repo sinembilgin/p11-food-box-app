@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'data/api_config.dart';
 import 'screens/alerts_screen.dart';
-import 'screens/home_screen.dart';
 import 'screens/history_screen.dart';
+import 'screens/home_screen.dart';
+import 'screens/items_screen.dart';
 import 'screens/settings_screen.dart';
 import 'services/notification_service.dart';
 import 'theme/app_design.dart';
@@ -43,6 +44,7 @@ class _RootScreenState extends State<RootScreen> {
     HomeScreen(),
     HistoryScreen(),
     AlertsScreen(),
+    ItemsScreen(),
     SettingsScreen(),
   ];
 
@@ -92,6 +94,11 @@ class _RootScreenState extends State<RootScreen> {
               icon: Icon(Icons.notifications_outlined),
               selectedIcon: Icon(Icons.notifications),
               label: 'Alerts',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.inventory_2_outlined),
+              selectedIcon: Icon(Icons.inventory_2),
+              label: 'Items',
             ),
             NavigationDestination(
               icon: Icon(Icons.settings_outlined),
