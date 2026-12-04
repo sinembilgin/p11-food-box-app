@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 
-import '../data/api_sensor_repository.dart';
+import '../data/sensor_repository.dart';
 import '../models/measurement.dart';
 import '../theme/app_design.dart';
 
@@ -15,7 +15,6 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
-  final ApiSensorRepository _repository = ApiSensorRepository();
   List<Measurement> _measurements = [];
   bool _isLoading = true;
   String? _errorMessage;
@@ -40,7 +39,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       _errorMessage = null;
     }
     try {
-      final data = await _repository.getLast24Hours();
+      final data = await sensorRepository.getLast24Hours();
       if (!mounted) return;
       setState(() {
         _measurements = data;
