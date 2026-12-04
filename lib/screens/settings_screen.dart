@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../data/api_config.dart';
+import '../data/api_sensor_repository.dart';
+import '../data/sensor_repository.dart';
 import '../logic/app_state.dart';
 import '../services/notification_service.dart';
 import '../theme/app_design.dart';
@@ -14,6 +16,49 @@ class SettingsScreen extends StatefulWidget {
 
 class _SettingsScreenState extends State<SettingsScreen> {
   bool useCelsius = true;
+
+  Future<void> _editBaseUrl(BuildContext context) async {
+    final controller = TextEditingController(text: ApiConfig.baseUrl);
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Backend API address'),
+        content: TextField(
+          controller: controller,
+          keyboardType: TextInputType.url,
+          autocorrect: false,
+          decoration: const InputDecoration(
+            hintText: 'http://192.168.1.117:5020',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, controller.text),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (result != null && result.trim().isNotEmpty) {
+      await ApiConfig.setBaseUrl(result);
+      final repo = sensorRepository;
+      if (repo is ApiSensorRepository) {
+        repo.resetToken();
+      }
+      if (mounted) {
+        setState(() {});
+      }
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Saved. Pull down to refresh.')),
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -61,19 +106,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         ),
                       ),
                       const SizedBox(height: 8),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: AppColors.mainBackground,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: const Text(
-                          ApiConfig.baseUrl,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w500,
-                            color: AppColors.primaryText,
+                      InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () => _editBaseUrl(context),
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: AppColors.mainBackground,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  ApiConfig.baseUrl,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w500,
+                                    color: AppColors.primaryText,
+                                  ),
+                                ),
+                              ),
+                              const Icon(
+                                Icons.edit_outlined,
+                                size: 18,
+                                color: AppColors.secondaryText,
+                              ),
+                            ],
                           ),
                         ),
                       ),
@@ -91,7 +151,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             children: [
                               const Expanded(
                                 child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.start,
                                   children: [
                                     Text(
                                       'Push Notifications',

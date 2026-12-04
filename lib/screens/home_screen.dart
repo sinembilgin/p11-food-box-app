@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../data/sensor_repository.dart';
 import '../logic/app_state.dart';
 import '../logic/freshness_service.dart';
+import '../models/device_status.dart';
 import '../models/measurement.dart';
 import '../services/notification_service.dart';
 import '../theme/app_design.dart';
@@ -19,6 +20,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   Measurement? _measurement;
+  DeviceStatus? _device;
   String? _error;
   Timer? _timer;
   FreshnessStatus? _lastStatus;
@@ -39,6 +41,10 @@ class _HomeScreenState extends State<HomeScreen> {
   Future<void> _load() async {
     try {
       final m = await sensorRepository.getLatest();
+      DeviceStatus? device;
+      try {
+        device = await sensorRepository.getDeviceStatus();
+      } catch (_) {}
       if (!mounted) return;
       final status = FreshnessService.evaluate(
         m,
@@ -55,6 +61,7 @@ class _HomeScreenState extends State<HomeScreen> {
       _lastStatus = status;
       setState(() {
         _measurement = m;
+        _device = device;
         _error = null;
       });
     } catch (e) {
@@ -230,6 +237,11 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                       ),
+                      const SizedBox(height: 10),
+                      _DeviceStrip(
+                        device: _device,
+                        lastMeasurement: m.timestamp,
+                      ),
                       const SizedBox(height: AppLayout.cardSpacing),
                       Center(
                         child: ConstrainedBox(
@@ -327,6 +339,46 @@ class _HomeScreenState extends State<HomeScreen> {
                 },
               ),
             ),
+    );
+  }
+}
+
+class _DeviceStrip extends StatelessWidget {
+  final DeviceStatus? device;
+  final DateTime lastMeasurement;
+
+  const _DeviceStrip({required this.device, required this.lastMeasurement});
+
+  @override
+  Widget build(BuildContext context) {
+    final stale =
+        DateTime.now().difference(lastMeasurement) > const Duration(minutes: 3);
+    final online = device?.online ?? false;
+    final battery = device?.batteryLevel;
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        Chip(
+          avatar: Icon(
+            online ? Icons.wifi : Icons.wifi_off,
+            size: 18,
+            color: online ? Colors.green : Colors.red,
+          ),
+          label: Text(online ? 'Online' : 'Offline'),
+        ),
+        if (battery != null)
+          Chip(
+            avatar: const Icon(Icons.battery_std, size: 18),
+            label: Text('$battery %'),
+          ),
+        if (stale)
+          const Chip(
+            avatar: Icon(Icons.schedule, size: 18, color: Colors.orange),
+            label: Text('No recent data'),
+          ),
+      ],
     );
   }
 }

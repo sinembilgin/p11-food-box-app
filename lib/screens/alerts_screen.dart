@@ -14,7 +14,6 @@ class AlertsScreen extends StatefulWidget {
 
 class _AlertsScreenState extends State<AlertsScreen> {
   late Future<List<AlertItem>> _alertsFuture;
-  final Set<int> _notifiedIds = <int>{};
 
   @override
   void initState() {
@@ -25,11 +24,11 @@ class _AlertsScreenState extends State<AlertsScreen> {
   Future<List<AlertItem>> _loadAndNotify() async {
     final alerts = await sensorRepository.getAlerts();
     for (final a in alerts) {
-      if (!a.isRead && _notifiedIds.add(a.id)) {
+      if (!a.isRead) {
         final title = a.severity == 'High'
             ? 'Critical Food Box Alert'
             : 'Food Box Warning';
-        await NotificationService.show(title, a.message, id: a.id);
+        await NotificationService.showAlertOnce(a.id, title, a.message);
       }
     }
     return alerts;
