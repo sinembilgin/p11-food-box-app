@@ -287,7 +287,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         leftTitles: AxisTitles(
                           sideTitles: SideTitles(
                             showTitles: true,
-                            reservedSize: 44,
+                            reservedSize: 52,
+                            interval: 1.0,
                             getTitlesWidget: (v, m) => Text(
                               '${v.toStringAsFixed(1)}$unit',
                               style: const TextStyle(
