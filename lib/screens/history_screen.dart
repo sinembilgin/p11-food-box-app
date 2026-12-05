@@ -289,13 +289,23 @@ class _HistoryScreenState extends State<HistoryScreen> {
                             showTitles: true,
                             reservedSize: 52,
                             interval: 1.0,
-                            getTitlesWidget: (v, m) => Text(
-                              '${v.toStringAsFixed(1)}$unit',
-                              style: const TextStyle(
-                                fontSize: AppFontSizes.timestamp,
-                                color: AppColors.secondaryText,
-                              ),
-                            ),
+                            getTitlesWidget: (v, m) {
+                              if ((v - v.roundToDouble()).abs() > 0.01) {
+                                return const SizedBox.shrink();
+                              }
+                              return Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: Text(
+                                  '${v.toStringAsFixed(1)}$unit',
+                                  maxLines: 1,
+                                  softWrap: false,
+                                  style: const TextStyle(
+                                    fontSize: AppFontSizes.timestamp,
+                                    color: AppColors.secondaryText,
+                                  ),
+                                ),
+                              );
+                            },
                           ),
                         ),
                         bottomTitles: AxisTitles(
