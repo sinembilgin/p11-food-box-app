@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/alert_item.dart';
@@ -7,30 +6,237 @@ import '../models/food_item.dart';
 import '../models/measurement.dart';
 import 'api_config.dart';
 import 'sensor_repository.dart';
+
 class ApiSensorRepository implements SensorRepository {
-  static const _timeout = Duration(seconds: 10);
-  var _client = http.Client();
-  String? _token;
-  String? _tokenBaseUrl;
-  void dispose() { _client.close(); _client = http.Client(); }
-  void resetToken() { _token = null; _tokenBaseUrl = null; }
-  static double _parseDouble(dynamic v, {double fallback = 0.0}) { if (v is num) return v.toDouble(); if (v is String) return double.tryParse(v.trim().replaceAll(',', '.')) ?? fallback; return fallback; }
-  static int _parseInt(dynamic v, {int fallback = 0}) { if (v is int) return v; if (v is num) return v.round(); if (v is String) return int.tryParse(v.trim()) ?? double.tryParse(v.trim())?.round() ?? fallback; return fallback; }
-  static bool _parseBool(dynamic v, {bool fallback = false}) { if (v is bool) return v; if (v is num) return v != 0; if (v is String) { final t = v.trim().toLowerCase(); if (t == 'true' || t == '1') return true; if (t == 'false' || t == '0') return false; } return fallback; }
-  static String? _parseNullableString(dynamic v) { if (v == null) return null; final t = v.toString().trim(); return t.isEmpty ? null : t; }
-  static String _parseString(dynamic v, {String fallback = ''}) => _parseNullableString(v) ?? fallback;
-  static DateTime? _parseDateTime(dynamic v) { final t = _parseNullableString(v); return t == null ? null : DateTime.tryParse(t)?.toLocal(); }
-  Future _withTimeout(Future req) => req.timeout(_timeout, onTimeout: () => throw TimeoutException('Sunucu istegi zaman asimina ugradi'));
-  Future _ensureToken() async { if (_token != null && _tokenBaseUrl == ApiConfig.baseUrl) return _token!; final res = await _withTimeout(_client.post(Uri.parse('${ApiConfig.baseUrl}/api/auth/login'), headers: {'Content-Type': 'application/json'}, body: jsonEncode({'emailOrUserName': ApiConfig.loginEmailOrUserName, 'password': ApiConfig.loginPassword}))); if (res.statusCode < 200 || res.statusCode >= 300) throw Exception('Giris basarisiz (HTTP ${res.statusCode})'); final decoded = jsonDecode(res.body); final token = decoded is Map ? _parseNullableString(decoded['token'] ?? decoded['accessToken']) : null; if (token == null) throw Exception('Oturum belirteci alinamadi'); _token = token; _tokenBaseUrl = ApiConfig.baseUrl; return token; }
-  Future _getAuth(String path) async { await _ensureToken(); var res = await _withTimeout(_client.get(Uri.parse('${ApiConfig.baseUrl}$path'), headers: {'Authorization': 'Bearer $_token', 'Accept': 'application/json'})); if (res.statusCode == 401) { resetToken(); await _ensureToken(); res = await _withTimeout(_client.get(Uri.parse('${ApiConfig.baseUrl}$path'), headers: {'Authorization': 'Bearer $_token', 'Accept': 'application/json'})); } if (res.statusCode < 200 || res.statusCode >= 300) throw Exception('Veri alinamadi ($path - HTTP ${res.statusCode})'); return jsonDecode(res.body); }
-  Future _postAuth(String path, Map body) async { await _ensureToken(); var res = await _withTimeout(_client.post(Uri.parse('${ApiConfig.baseUrl}$path'), headers: {'Authorization': 'Bearer $_token', 'Content-Type': 'application/json'}, body: jsonEncode(body))); if (res.statusCode == 401) { resetToken(); await _ensureToken(); res = await _withTimeout(_client.post(Uri.parse('${ApiConfig.baseUrl}$path'), headers: {'Authorization': 'Bearer $_token', 'Content-Type': 'application/json'}, body: jsonEncode(body))); } if (res.statusCode < 200 || res.statusCode >= 300) throw Exception('Islem gonderilemedi ($path - HTTP ${res.statusCode})'); }
-  List _asMapList(dynamic raw) { final items = raw is List ? raw : (raw is Map && raw['items'] is List ? raw['items'] : const []); return List.from(items).whereType<Map>().toList(); }
-  dynamic _selectBox(List boxes) { if (boxes.isEmpty) throw Exception('Bagli akilli saklama kutusu bulunamadi'); return boxes.firstWhere((b) => _parseString(b['deviceCode']) == ApiConfig.deviceCode, orElse: () => boxes.first); }
-  @override Future<Measurement> getLatest() async { final box = _selectBox(_asMapList(await _getAuth('/api/boxes'))); double? temp; double? hum; DateTime? latestTs; String? latestStatus; if (box['sensors'] is List) { for (final s in List.from(box['sensors']).whereType<Map>()) { final type = _parseString(s['sensorType']).toLowerCase(); final r = s['latestReading']; if (r is Map) { final val = _parseDouble(r['value']); final recAt = _parseDateTime(r['recordedAt']); if (recAt != null && (latestTs == null || recAt.isAfter(latestTs))) latestTs = recAt; if (type == 'temperature') { temp = val; latestStatus ??= _parseNullableString(r['status']); } else if (type == 'humidity') { hum = val; } } } } return Measurement(temperature: temp ?? _parseDouble(box['temperature'] ?? box['temp']), humidity: hum ?? _parseDouble(box['humidity']), timestamp: latestTs ?? _parseDateTime(box['lastSeenAt']) ?? DateTime.now(), status: latestStatus ?? _parseNullableString(box['status'])); }
-  @override Future<List<Measurement>> getLast24Hours() async { final readings = List.from(_asMapList(await _getAuth('/api/boxes/${ApiConfig.deviceCode}/readings?limit=200')).reversed); double? lastTemp; double? lastHum; final out = []; for (final r in readings) { final type = _parseString(r['sensorType']).toLowerCase(); final val = _parseDouble(r['value']); if (type == 'temperature') { lastTemp = val; } else if (type == 'humidity') { lastHum = val; } out.add(Measurement(temperature: lastTemp ?? _parseDouble(r['temperature']), humidity: lastHum ?? _parseDouble(r['humidity']), timestamp: _parseDateTime(r['recordedAt'] ?? r['timestamp']) ?? DateTime.now(), status: _parseNullableString(r['status']))); } return List<Measurement>.from(out.reversed); }
-  @override Future<List<AlertItem>> getAlerts() async => _asMapList(await _getAuth('/api/boxes/${ApiConfig.deviceCode}/alerts')).map((e) => AlertItem(id: _parseInt(e['id']), message: _parseString(e['message'] ?? e['title']), severity: _parseString(e['severity'], fallback: 'Medium'), isRead: _parseBool(e['isRead']), createdAt: _parseDateTime(e['createdAt'] ?? e['timestamp']) ?? DateTime.now())).toList();
-  @override Future<DeviceStatus> getDeviceStatus() async { final box = _selectBox(_asMapList(await _getAuth('/api/boxes'))); final rawBattery = box['batteryLevel']; return DeviceStatus(name: _parseString(box['name'], fallback: 'Smart Food Box'), deviceCode: _parseString(box['deviceCode'], fallback: ApiConfig.deviceCode), online: _parseString(box['connectionStatus']).toLowerCase() == 'online', batteryLevel: rawBattery == null ? null : _parseInt(rawBattery), lastSeenAt: _parseDateTime(box['lastSeenAt'])); }
-  @override Future<List<FoodItem>> getItems() async => _asMapList(await _getAuth('/api/boxes/${ApiConfig.deviceCode}/items')).map((e) => FoodItem.fromJson(Map<String, dynamic>.from(e))).toList();
-  @override Future<void> consumeItem(String itemId, double quantity) async => _postAuth('/api/items/$itemId/consume', {'consumedQuantity': quantity});
-  @override Future<void> wasteItem(String itemId, double quantity, String reason) async => _postAuth('/api/items/$itemId/waste', {'wastedQuantity': quantity, 'reason': reason});
+String? _token;
+
+Future<String> _ensureToken() async {
+if (_token != null && _token!.isNotEmpty) return _token!;
+final uri = Uri.parse('${ApiConfig.baseUrl}/api/auth/login');
+final res = await http.post(
+  uri,
+  headers: {'Content-Type': 'application/json'},
+  body: jsonEncode({
+    'emailOrUserName': ApiConfig.loginEmailOrUserName,
+    'password': ApiConfig.loginPassword,
+  }),
+);
+if (res.statusCode < 200 || res.statusCode >= 300) {
+  throw Exception('Giris basarisiz (${res.statusCode}): ${res.body}');
+}
+final body = jsonDecode(res.body);
+final token = (body is Map ? (body['token'] ?? body['accessToken'] ?? (body['data'] is Map ? body['data']['token'] : null)) : null)?.toString();
+if (token == null || token.isEmpty) {
+  throw Exception('Token alinamadi');
+}
+_token = token;
+return token;
+}
+
+Future<dynamic> _getAuth(String path) async {
+final token = await _ensureToken();
+final uri = Uri.parse('${ApiConfig.baseUrl}$path');
+var res = await http.get(uri, headers: {'Authorization': 'Bearer $token'});
+if (res.statusCode == 401) {
+  _token = null;
+  final fresh = await _ensureToken();
+  res = await http.get(uri, headers: {'Authorization': 'Bearer $fresh'});
+}
+if (res.statusCode < 200 || res.statusCode >= 300) {
+  throw Exception('API hatasi ($path - ${res.statusCode}): ${res.body}');
+}
+if (res.body.trim().isEmpty) return [];
+return jsonDecode(res.body);
+}
+
+Future<void> _postAuth(String path, Map<String, dynamic> payload) async {
+final token = await _ensureToken();
+final uri = Uri.parse('${ApiConfig.baseUrl}$path');
+var res = await http.post(
+  uri,
+  headers: {
+    'Authorization': 'Bearer $token',
+    'Content-Type': 'application/json',
+  },
+  body: jsonEncode(payload),
+);
+if (res.statusCode == 401) {
+  _token = null;
+  final fresh = await _ensureToken();
+  res = await http.post(
+    uri,
+    headers: {
+      'Authorization': 'Bearer $fresh',
+      'Content-Type': 'application/json',
+    },
+    body: jsonEncode(payload),
+  );
+}
+if (res.statusCode < 200 || res.statusCode >= 300) {
+  throw Exception('API POST hatasi ($path - ${res.statusCode}): ${res.body}');
+}
+}
+
+List<Map<dynamic, dynamic>> _asMapList(dynamic raw) {
+final items = raw is List ? raw : (raw is Map && raw['items'] is List ? raw['items'] : const []);
+return List<Map<dynamic, dynamic>>.from(items.whereType<Map>());
+}
+
+Map<dynamic, dynamic> _selectBox(List<Map<dynamic, dynamic>> boxes) {
+if (boxes.isEmpty) throw Exception('Bagli akilli saklama kutusu bulunamadi');
+return boxes.firstWhere(
+  (b) => _parseString(b['deviceCode']) == ApiConfig.deviceCode,
+  orElse: () => boxes.first,
+);
+}
+
+@override
+Future<Measurement> getLatest() async {
+final box = _selectBox(_asMapList(await _getAuth('/api/boxes')));
+double? temp;
+double? hum;
+DateTime? latestTs;
+String? latestStatus;
+if (box['sensors'] is List) {
+  for (final s in List.from(box['sensors']).whereType<Map>()) {
+    final type = _parseString(s['sensorType']).toLowerCase();
+    final r = s['latestReading'];
+    if (r is Map) {
+      final val = _parseDouble(r['value']);
+      final recAt = _parseDateTime(r['recordedAt']);
+      if (recAt != null && (latestTs == null || recAt.isAfter(latestTs))) {
+        latestTs = recAt;
+      }
+      if (type == 'temperature') {
+        temp = val;
+        latestStatus ??= _parseNullableString(r['status']);
+      } else if (type == 'humidity') {
+        hum = val;
+      }
+    }
+  }
+}
+return Measurement(
+  temperature: temp ?? _parseDouble(box['temperature'] ?? box['temp']),
+  humidity: hum ?? _parseDouble(box['humidity']),
+  timestamp: latestTs ?? _parseDateTime(box['lastSeenAt']) ?? DateTime.now(),
+  status: latestStatus ?? _parseNullableString(box['status']),
+);
+}
+
+@override
+Future<List<Measurement>> getLast24Hours() async {
+final readings = List<Map>.from(
+  _asMapList(await _getAuth('/api/boxes/${ApiConfig.deviceCode}/readings?limit=200')).reversed,
+);
+double? lastTemp;
+double? lastHum;
+final out = <Measurement>[];
+for (final r in readings) {
+  final type = _parseString(r['sensorType']).toLowerCase();
+  final val = _parseDouble(r['value']);
+  if (type == 'temperature') {
+    lastTemp = val;
+  } else if (type == 'humidity') {
+    lastHum = val;
+  }
+  out.add(Measurement(
+    temperature: lastTemp ?? _parseDouble(r['temperature']),
+    humidity: lastHum ?? _parseDouble(r['humidity']),
+    timestamp: _parseDateTime(r['recordedAt'] ?? r['timestamp']) ?? DateTime.now(),
+    status: _parseNullableString(r['status']),
+  ));
+}
+return List<Measurement>.from(out.reversed);
+}
+
+@override
+Future<List<AlertItem>> getAlerts() async {
+final raw = await _getAuth('/api/boxes/${ApiConfig.deviceCode}/alerts');
+return _asMapList(raw)
+    .map((e) => AlertItem(
+          id: _parseInt(e['id']),
+          message: _parseString(e['message'] ?? e['title']),
+          severity: _parseString(e['severity'], fallback: 'Medium'),
+          isRead: _parseBool(e['isRead']),
+          createdAt: _parseDateTime(e['createdAt'] ?? e['timestamp']) ?? DateTime.now(),
+        ))
+    .toList();
+}
+
+@override
+Future<DeviceStatus> getDeviceStatus() async {
+final box = _selectBox(_asMapList(await _getAuth('/api/boxes')));
+final rawBattery = box['batteryLevel'];
+return DeviceStatus(
+  name: _parseString(box['name'], fallback: 'Smart Food Box'),
+  deviceCode: _parseString(box['deviceCode'], fallback: ApiConfig.deviceCode),
+  online: _parseString(box['connectionStatus']).toLowerCase() == 'online',
+  batteryLevel: rawBattery == null ? null : _parseInt(rawBattery),
+  lastSeenAt: _parseDateTime(box['lastSeenAt']),
+);
+}
+
+@override
+Future<List<FoodItem>> getItems() async {
+final raw = await _getAuth('/api/boxes/${ApiConfig.deviceCode}/items');
+return _asMapList(raw)
+    .map((e) => FoodItem.fromJson(Map<String, dynamic>.from(e)))
+    .toList();
+}
+
+@override
+Future<void> consumeItem(String itemId, double quantity) async {
+await _postAuth('/api/items/$itemId/consume', {'consumedQuantity': quantity});
+}
+
+@override
+Future<void> wasteItem(String itemId, double quantity, String reason) async {
+await _postAuth('/api/items/$itemId/waste', {'wastedQuantity': quantity, 'reason': reason});
+}
+
+double _parseDouble(dynamic v, {double fallback = 0.0}) {
+if (v is num) return v.toDouble();
+if (v is String) return double.tryParse(v) ?? fallback;
+return fallback;
+}
+
+int _parseInt(dynamic v, {int fallback = 0}) {
+if (v is int) return v;
+if (v is num) return v.toInt();
+if (v is String) return int.tryParse(v) ?? fallback;
+return fallback;
+}
+
+bool _parseBool(dynamic v) {
+if (v is bool) return v;
+if (v is String) return v.toLowerCase() == 'true';
+return false;
+}
+
+String _parseString(dynamic v, {String fallback = ''}) {
+if (v == null) return fallback;
+return v.toString();
+}
+
+String? _parseNullableString(dynamic v) {
+if (v == null) return null;
+final s = v.toString().trim();
+return s.isEmpty ? null : s;
+}
+
+DateTime? _parseDateTime(dynamic v) {
+if (v == null) return null;
+if (v is DateTime) return v;
+if (v is String) return DateTime.tryParse(v);
+return null;
+}
+
+  void resetToken() {
+    _token = null;
+  }
+
+  void dispose() {
+    _token = null;
+  }
 }
