@@ -12,7 +12,9 @@ import '../theme/app_design.dart';
 import 'category_screen.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.isActive = true});
+
+  final bool isActive;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -26,6 +28,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
 
   void _startPolling() {
     _timer?.cancel();
+    if (!widget.isActive) return;
     _timer = Timer.periodic(const Duration(seconds: 10), (_) => _load());
   }
 
@@ -39,13 +42,15 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _load();
-    _startPolling();
+    if (widget.isActive) {
+      _load();
+      _startPolling();
+    }
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
+    if (state == AppLifecycleState.resumed && widget.isActive) {
       _load();
       _startPolling();
     } else if (state == AppLifecycleState.paused ||

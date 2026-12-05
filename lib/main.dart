@@ -40,8 +40,8 @@ class RootScreen extends StatefulWidget {
 class _RootScreenState extends State<RootScreen> {
   int _index = 0;
 
-  final _pages = const [
-    HomeScreen(),
+  List<Widget> get _pages => [
+    HomeScreen(isActive: _index == 0),
     HistoryScreen(),
     AlertsScreen(),
     ItemsScreen(),
