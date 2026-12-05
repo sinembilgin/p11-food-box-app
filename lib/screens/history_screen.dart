@@ -267,6 +267,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     LineChartData(
                       minX: 0,
                       maxX: 24,
+                      minY: isTemperature ? null : 0,
+                      maxY: isTemperature ? null : 100,
                       gridData: FlGridData(
                         show: true,
                         drawVerticalLine: false,
