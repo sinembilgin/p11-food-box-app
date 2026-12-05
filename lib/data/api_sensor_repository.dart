@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/alert_item.dart';
 import '../models/device_status.dart';
+import '../models/food_category_item.dart';
 import '../models/food_item.dart';
 import '../models/measurement.dart';
 import 'api_config.dart';
@@ -237,6 +238,37 @@ if (v is DateTime) return v;
 if (v is String) return DateTime.tryParse(v);
 return null;
 }
+
+  
+  @override
+  Future<List<FoodCategoryItem>> getCategories() async {
+    final raw = await _getAuth('/api/categories');
+    return _asMapList(raw)
+        .map<FoodCategoryItem>(
+          (e) => FoodCategoryItem.fromJson(Map<String, dynamic>.from(e)),
+        )
+        .where((c) => c.id.isNotEmpty && c.name.isNotEmpty)
+        .toList();
+  }
+
+  @override
+  Future<void> addItem({
+    required String categoryId,
+    required String name,
+    required double quantity,
+    required String quantityUnit,
+    required DateTime expectedExpirationAt,
+    String? notes,
+  }) async {
+    await _postAuth('/api/boxes/${ApiConfig.deviceCode}/items', {
+      'categoryId': categoryId,
+      'name': name.trim(),
+      'quantity': quantity,
+      'quantityUnit': quantityUnit,
+      'expectedExpirationAt': expectedExpirationAt.toUtc().toIso8601String(),
+      'notes': (notes == null || notes.trim().isEmpty) ? null : notes.trim(),
+    });
+  }
 
   void resetToken() {
     _token = null;

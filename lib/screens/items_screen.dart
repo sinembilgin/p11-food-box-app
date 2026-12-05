@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/sensor_repository.dart';
+import '../models/food_category_item.dart';
 import '../models/food_item.dart';
 import '../theme/app_design.dart';
 
@@ -121,7 +122,234 @@ class _ItemsScreenState extends State<ItemsScreen> {
     }
   }
 
-  @override
+    Future<void> _onAddItem() async {
+    if (_busyId != null) return;
+    setState(() => _busyId = '__add__');
+    List<FoodCategoryItem> categories = const [];
+    try {
+      categories = await sensorRepository.getCategories();
+    } catch (_) {
+      categories = const [];
+    } finally {
+      if (mounted) setState(() => _busyId = null);
+    }
+
+    if (!mounted) return;
+
+    final nameCtrl = TextEditingController();
+    final qtyCtrl = TextEditingController(text: '1');
+    final notesCtrl = TextEditingController();
+    const units = ['pcs', 'kg', 'g', 'L', 'mL'];
+    String selectedUnit = 'pcs';
+    FoodCategoryItem? selectedCat =
+        categories.isNotEmpty ? categories.first : null;
+    DateTime expiration = DateTime.now().add(
+      Duration(days: selectedCat?.defaultShelfLifeDays ?? 5),
+    );
+
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.cardBackground,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            return Padding(
+              padding: EdgeInsets.only(
+                left: 20,
+                right: 20,
+                top: 20,
+                bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
+              ),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      'Add Food Item',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primaryText,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: nameCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Item name',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    if (categories.isNotEmpty)
+                      DropdownButtonFormField<String>(
+                        initialValue: selectedCat?.id,
+                        decoration: const InputDecoration(
+                          labelText: 'Category',
+                          border: OutlineInputBorder(),
+                        ),
+                        items: categories
+                            .map(
+                              (c) => DropdownMenuItem<String>(
+                                value: c.id,
+                                child: Text(c.name),
+                              ),
+                            )
+                            .toList(),
+                        onChanged: (val) {
+                          if (val == null) return;
+                          final found = categories.firstWhere((c) => c.id == val);
+                          setModalState(() {
+                            selectedCat = found;
+                            expiration = DateTime.now().add(
+                              Duration(days: found.defaultShelfLifeDays),
+                            );
+                          });
+                        },
+                      ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 2,
+                          child: TextField(
+                            controller: qtyCtrl,
+                            keyboardType: const TextInputType.numberWithOptions(
+                              decimal: true,
+                            ),
+                            decoration: const InputDecoration(
+                              labelText: 'Quantity',
+                              border: OutlineInputBorder(),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: DropdownButtonFormField<String>(
+                            initialValue: selectedUnit,
+                            decoration: const InputDecoration(
+                              labelText: 'Unit',
+                              border: OutlineInputBorder(),
+                            ),
+                            items: units
+                                .map(
+                                  (u) => DropdownMenuItem<String>(
+                                    value: u,
+                                    child: Text(u),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (val) {
+                              if (val != null) {
+                                setModalState(() => selectedUnit = val);
+                              }
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        final picked = await showDatePicker(
+                          context: ctx,
+                          initialDate: expiration,
+                          firstDate: DateTime.now().subtract(
+                            const Duration(days: 1),
+                          ),
+                          lastDate: DateTime.now().add(
+                            const Duration(days: 3650),
+                          ),
+                        );
+                        if (picked != null) {
+                          setModalState(() => expiration = picked);
+                        }
+                      },
+                      icon: const Icon(Icons.calendar_today_outlined, size: 18),
+                      label: Text(
+                        'Expiration: \${expiration.toIso8601String().split("T").first}',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: notesCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Notes (optional)',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: () async {
+                        final name = nameCtrl.text.trim();
+                        final qty = double.tryParse(
+                          qtyCtrl.text.trim().replaceAll(',', '.'),
+                        );
+                        if (name.isEmpty || qty == null || qty <= 0) {
+                          ScaffoldMessenger.of(ctx).showSnackBar(
+                            const SnackBar(
+                              content: Text('Enter a valid item name and quantity'),
+                            ),
+                          );
+                          return;
+                        }
+                        if (selectedCat == null) {
+                          ScaffoldMessenger.of(ctx).showSnackBar(
+                            const SnackBar(
+                              content: Text('No category available'),
+                            ),
+                          );
+                          return;
+                        }
+                        try {
+                          await sensorRepository.addItem(
+                            categoryId: selectedCat!.id,
+                            name: name,
+                            quantity: qty,
+                            quantityUnit: selectedUnit,
+                            expectedExpirationAt: expiration,
+                            notes: notesCtrl.text,
+                          );
+                          if (ctx.mounted) Navigator.pop(ctx, true);
+                        } catch (e) {
+                          if (ctx.mounted) {
+                            ScaffoldMessenger.of(ctx).showSnackBar(
+                              SnackBar(content: Text('Add failed: \$e')),
+                            );
+                          }
+                        }
+                      },
+                      child: const Text('Save Item'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+
+    nameCtrl.dispose();
+    qtyCtrl.dispose();
+    notesCtrl.dispose();
+
+    if (saved == true && mounted) {
+      await _load();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Food item added')),
+        );
+      }
+    }
+  }
+
+@override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.mainBackground,
@@ -137,6 +365,11 @@ class _ItemsScreenState extends State<ItemsScreen> {
           ),
         ),
         actions: [
+          IconButton(
+            onPressed: _busyId == '__add__' ? null : _onAddItem,
+            icon: const Icon(Icons.add),
+            tooltip: 'Add Item',
+          ),
           IconButton(
             icon: const Icon(Icons.refresh, color: AppColors.primaryBlue),
             tooltip: 'Refresh',
