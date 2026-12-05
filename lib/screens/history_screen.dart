@@ -288,7 +288,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           sideTitles: SideTitles(
                             showTitles: true,
                             reservedSize: 52,
-                            interval: 1.0,
+                            interval: isTemperature ? 1.0 : 20.0,
                             getTitlesWidget: (v, m) {
                               if ((v - v.roundToDouble()).abs() > 0.01) {
                                 return const SizedBox.shrink();
