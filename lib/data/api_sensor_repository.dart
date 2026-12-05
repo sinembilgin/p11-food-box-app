@@ -242,7 +242,4 @@ return null;
     _token = null;
   }
 
-  void dispose() {
-    _token = null;
-  }
 }
