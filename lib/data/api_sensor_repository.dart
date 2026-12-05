@@ -8,12 +8,18 @@ import 'api_config.dart';
 import 'sensor_repository.dart';
 
 class ApiSensorRepository implements SensorRepository {
-String? _token;
+  final http.Client _client = http.Client();
+  String? _token;
+
+  @override
+  void dispose() {
+    _client.close();
+  }
 
 Future<String> _ensureToken() async {
 if (_token != null && _token!.isNotEmpty) return _token!;
 final uri = Uri.parse('${ApiConfig.baseUrl}/api/auth/login');
-final res = await http.post(
+final res = await _client.post(
   uri,
   headers: {'Content-Type': 'application/json'},
   body: jsonEncode({
@@ -36,11 +42,11 @@ return token;
 Future<dynamic> _getAuth(String path) async {
 final token = await _ensureToken();
 final uri = Uri.parse('${ApiConfig.baseUrl}$path');
-var res = await http.get(uri, headers: {'Authorization': 'Bearer $token'});
+var res = await _client.get(uri, headers: {'Authorization': 'Bearer $token'});
 if (res.statusCode == 401) {
   _token = null;
   final fresh = await _ensureToken();
-  res = await http.get(uri, headers: {'Authorization': 'Bearer $fresh'});
+  res = await _client.get(uri, headers: {'Authorization': 'Bearer $fresh'});
 }
 if (res.statusCode < 200 || res.statusCode >= 300) {
   throw Exception('API hatasi ($path - ${res.statusCode}): ${res.body}');
@@ -52,7 +58,7 @@ return jsonDecode(res.body);
 Future<void> _postAuth(String path, Map<String, dynamic> payload) async {
 final token = await _ensureToken();
 final uri = Uri.parse('${ApiConfig.baseUrl}$path');
-var res = await http.post(
+var res = await _client.post(
   uri,
   headers: {
     'Authorization': 'Bearer $token',
@@ -63,7 +69,7 @@ var res = await http.post(
 if (res.statusCode == 401) {
   _token = null;
   final fresh = await _ensureToken();
-  res = await http.post(
+  res = await _client.post(
     uri,
     headers: {
       'Authorization': 'Bearer $fresh',

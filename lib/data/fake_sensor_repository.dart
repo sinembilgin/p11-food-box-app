@@ -132,4 +132,6 @@ class FakeSensorRepository implements SensorRepository {
       notes: cur.notes,
     );
   }
+  @override
+  void dispose() {}
 }

@@ -14,6 +14,7 @@ abstract class SensorRepository {
   Future<List<FoodItem>> getItems();
   Future<void> consumeItem(String itemId, double quantity);
   Future<void> wasteItem(String itemId, double quantity, String reason);
+  void dispose() {}
 }
 
 /// The whole app uses this single instance.
