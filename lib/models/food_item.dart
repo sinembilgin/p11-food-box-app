@@ -33,7 +33,7 @@ class FoodItem {
       id: json['id']?.toString() ?? '',
       name: json['name']?.toString() ?? 'Item',
       category: json['category']?.toString() ?? 'General',
-      quantity: (json['quantity'] as num?)?.toDouble() ?? 0.0,
+      quantity: json['quantity'] is num ? (json['quantity'] as num).toDouble() : double.tryParse(json['quantity']?.toString() ?? '') ?? 0.0,
       quantityUnit: json['quantityUnit']?.toString() ?? 'g',
       status: json['status']?.toString() ?? 'Fresh',
       freshnessStatus: json['freshnessStatus']?.toString() ?? 'Fresh',
