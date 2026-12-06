@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'data/api_config.dart';
+import 'logic/app_state.dart';
 import 'screens/alerts_screen.dart';
 import 'screens/history_screen.dart';
 import 'screens/home_screen.dart';
@@ -11,8 +12,11 @@ import 'theme/app_design.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
   await ApiConfig.load();
+  await loadNotificationPreference();
   await NotificationService.init();
+
   runApp(const FoodBoxApp());
 }
 

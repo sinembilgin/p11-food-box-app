@@ -15,6 +15,37 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
+  bool _savingNotificationPreference = false;
+
+  Future<void> _updateNotificationPreference(bool value) async {
+    if (_savingNotificationPreference) return;
+
+    setState(() {
+      _savingNotificationPreference = true;
+    });
+
+    try {
+      await setNotificationPreference(value);
+
+      if (value) {
+        await NotificationService.init();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not save notification preference.'),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _savingNotificationPreference = false;
+        });
+      }
+    }
+  }
 
   Future<void> _editBaseUrl(BuildContext context) async {
     final controller = TextEditingController(text: ApiConfig.baseUrl);
@@ -150,8 +181,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             children: [
                               const Expanded(
                                 child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
                                       'Push Notifications',
@@ -175,12 +205,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               Switch(
                                 value: enabled,
                                 activeThumbColor: AppColors.primaryBlue,
-                                onChanged: (value) async {
-                                  notificationsEnabled.value = value;
-                                  if (value) {
-                                    await NotificationService.init();
-                                  }
-                                },
+                                onChanged: _savingNotificationPreference
+                                    ? null
+                                    : _updateNotificationPreference,
                               ),
                             ],
                           );
