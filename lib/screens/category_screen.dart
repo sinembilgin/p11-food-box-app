@@ -82,25 +82,31 @@ class CategoryScreen extends StatelessWidget {
                       width: 44,
                       height: 44,
                       decoration: BoxDecoration(
-                        color: c.label == 'Fruit & Vegetables'
-                            ? AppColors.freshBg
-                            : c.label == 'Dairy'
-                            ? AppColors.primaryBlue.withValues(alpha: 0.12)
-                            : AppColors.spoiledBg,
+                        color: switch (c) {
+                          FoodCategory.meat => const Color(0xFFFEE2E2),
+                          FoodCategory.dairy => const Color(0xFFDBEAFE),
+                          FoodCategory.fruitVeg => const Color(0xFFDCFCE7),
+                          FoodCategory.grains => const Color(0xFFFEF3C7),
+                          FoodCategory.leftovers => const Color(0xFFF3E8FF),
+                        },
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Icon(
-                        c.label == 'Fruit & Vegetables'
-                            ? Icons.eco_outlined
-                            : c.label == 'Dairy'
-                            ? Icons.local_drink_outlined
-                            : Icons.restaurant_outlined,
+                        switch (c) {
+                          FoodCategory.meat => Icons.set_meal_outlined,
+                          FoodCategory.dairy => Icons.local_drink_outlined,
+                          FoodCategory.fruitVeg => Icons.eco_outlined,
+                          FoodCategory.grains => Icons.grass_outlined,
+                          FoodCategory.leftovers => Icons.soup_kitchen_outlined,
+                        },
                         size: 24,
-                        color: c.label == 'Fruit & Vegetables'
-                            ? AppColors.freshText
-                            : c.label == 'Dairy'
-                            ? AppColors.primaryBlue
-                            : AppColors.spoiledText,
+                        color: switch (c) {
+                          FoodCategory.meat => const Color(0xFFB91C1C),
+                          FoodCategory.dairy => const Color(0xFF2563EB),
+                          FoodCategory.fruitVeg => const Color(0xFF15803D),
+                          FoodCategory.grains => const Color(0xFFB45309),
+                          FoodCategory.leftovers => const Color(0xFF9333EA),
+                        },
                       ),
                     ),
                     title: Text(
