@@ -133,29 +133,54 @@ return Measurement(
 
 @override
 Future<List<Measurement>> getLast24Hours() async {
-final readings = List<Map>.from(
-  _asMapList(await _getAuth('/api/boxes/${ApiConfig.deviceCode}/readings?limit=200')).reversed,
-);
-double? lastTemp;
-double? lastHum;
-final out = <Measurement>[];
-for (final r in readings) {
-  final type = _parseString(r['sensorType']).toLowerCase();
-  final val = _parseDouble(r['value']);
-  if (type == 'temperature') {
-    lastTemp = val;
-  } else if (type == 'humidity') {
-    lastHum = val;
+    final readings = _asMapList(
+      await _getAuth(
+        '/api/boxes/${ApiConfig.deviceCode}/analytics/readings?hours=24&bucketMinutes=0',
+      ),
+    );
+
+    final temperatures = <DateTime, double>{};
+    final humidities = <DateTime, double>{};
+    final statuses = <DateTime, String?>{};
+
+    for (final r in readings) {
+      final type = _parseString(r['sensorType']).toLowerCase();
+      final timestamp = _parseDateTime(r['recordedAt'])?.toUtc();
+      final value = double.tryParse(r['value'].toString());
+
+      if (timestamp == null || value == null || !value.isFinite) {
+        continue;
+      }
+
+      if (type == 'temperature') {
+        temperatures[timestamp] = value;
+        statuses[timestamp] = _parseNullableString(r['status']);
+      } else if (type == 'humidity') {
+        humidities[timestamp] = value;
+      }
+    }
+
+    final measurements = <Measurement>[];
+
+    for (final entry in temperatures.entries) {
+      final humidity = humidities[entry.key];
+
+      if (humidity == null) continue;
+
+      measurements.add(
+        Measurement(
+          temperature: entry.value,
+          humidity: humidity,
+          timestamp: entry.key.toLocal(),
+          status: statuses[entry.key],
+        ),
+      );
+    }
+
+    measurements.sort((a, b) => a.timestamp.compareTo(b.timestamp));
+
+    return measurements;
   }
-  out.add(Measurement(
-    temperature: lastTemp ?? _parseDouble(r['temperature']),
-    humidity: lastHum ?? _parseDouble(r['humidity']),
-    timestamp: _parseDateTime(r['recordedAt'] ?? r['timestamp']) ?? DateTime.now(),
-    status: _parseNullableString(r['status']),
-  ));
-}
-return List<Measurement>.from(out.reversed);
-}
 
 @override
 Future<List<AlertItem>> getAlerts() async {
