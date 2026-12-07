@@ -26,7 +26,7 @@ class FoodBoxApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Smart Food Box',
+      title: 'StillFresh',
       debugShowCheckedModeBanner: false,
       theme: buildAppTheme(),
       home: const RootScreen(),
