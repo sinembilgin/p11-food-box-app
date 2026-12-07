@@ -228,10 +228,24 @@ class _ItemsScreenState extends State<ItemsScreen> {
 
                   final isConsumed = item.status.toLowerCase() == 'consumed';
 
+                  final isSpoiled =
+                      item.status.toLowerCase() == 'spoiled' ||
+                      item.freshnessStatus.toLowerCase() == 'spoiled';
+
+                  final displayStatus = isConsumed
+                      ? 'Consumed'
+                      : isSpoiled
+                      ? 'Spoiled'
+                      : item.freshnessStatus;
+
+                  final remainingDays =
+                      isSpoiled || item.estimatedRemainingDays <= 0
+                      ? 0
+                      : item.estimatedRemainingDays;
+
                   final (bg, fg) = isConsumed
                       ? (AppColors.mainBackground, AppColors.secondaryText)
-                      : _badgeColors(item.freshnessStatus);
-
+                      : _badgeColors(displayStatus);
                   final busy = _busyId == item.id;
 
                   return Card(
@@ -269,7 +283,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
                             child: Text(
                               isConsumed
                                   ? 'Consumed'
-                                  : '${item.freshnessStatus} · ${item.estimatedRemainingDays <= 0 ? 0 : item.estimatedRemainingDays}d left',
+                                  : '$displayStatus · ${remainingDays}d left',
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
@@ -281,7 +295,7 @@ class _ItemsScreenState extends State<ItemsScreen> {
                           const SizedBox(height: 6),
 
                           Text(
-                            '${item.category} · ${item.quantity.toStringAsFixed(0)} ${item.quantityUnit} · Status: ${item.status}',
+                            '${item.category} · ${item.quantity.toStringAsFixed(0)} ${item.quantityUnit} · Status: $displayStatus',
                             style: const TextStyle(
                               fontSize: 13,
                               color: AppColors.secondaryText,
