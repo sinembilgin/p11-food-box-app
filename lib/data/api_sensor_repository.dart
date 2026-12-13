@@ -133,30 +133,64 @@ return Measurement(
 
 @override
 Future<List<Measurement>> getLast24Hours() async {
-final readings = List<Map>.from(
-  _asMapList(await _getAuth('/api/boxes/${ApiConfig.deviceCode}/analytics/readings?hours=24')).reversed,
-);
-double? lastTemp;
-double? lastHum;
-final out = <Measurement>[];
-for (final r in readings) {
-  final type = _parseString(r['sensorType']).toLowerCase();
-  final val = _parseDouble(r['value']);
-  if (type == 'temperature') {
-    lastTemp = val;
-  } else if (type == 'humidity') {
-    lastHum = val;
-  }
-  out.add(Measurement(
-    temperature: lastTemp ?? _parseDouble(r['temperature']),
-    humidity: lastHum ?? _parseDouble(r['humidity']),
-    timestamp: _parseDateTime(r['recordedAt'] ?? r['timestamp']) ?? DateTime.now(),
-    status: _parseNullableString(r['status']),
-  ));
-}
-return List<Measurement>.from(out.reversed);
-}
+    final readings = _asMapList(
+      await _getAuth(
+        '/api/boxes/${ApiConfig.deviceCode}/analytics/readings?hours=24&bucketMinutes=0',
+      ),
+    );
 
+    final temperatures = <DateTime, double>{};
+    final humidities = <DateTime, double>{};
+    final statuses = <DateTime, String?>{};
+    final timestamps = <DateTime>{};
+
+    for (final r in readings) {
+      final ts = _parseDateTime(r['recordedAt'] ?? r['timestamp'] ?? r['createdAt']);
+      if (ts == null) continue;
+      timestamps.add(ts);
+
+      final type = _parseString(r['sensorType'] ?? r['type']).toLowerCase();
+      final val = _parseDouble(r['value']);
+      final status = _parseNullableString(r['status']);
+      if (status != null) {
+        statuses[ts] = status;
+      }
+
+      if (type.contains('temp')) {
+        temperatures[ts] = val;
+      } else if (type.contains('hum')) {
+        humidities[ts] = val;
+      }
+    }
+
+    final sortedTs = timestamps.toList()..sort();
+    final measurements = <Measurement>[];
+    double? lastTemp;
+    double? lastHum;
+
+    for (final ts in sortedTs) {
+      if (temperatures.containsKey(ts)) {
+        lastTemp = temperatures[ts];
+      }
+      if (humidities.containsKey(ts)) {
+        lastHum = humidities[ts];
+      }
+      if (lastTemp == null && lastHum == null) continue;
+
+      measurements.add(
+        Measurement(
+          temperature: lastTemp ?? 0.0,
+          humidity: lastHum ?? 0.0,
+          timestamp: ts,
+          status: statuses[ts],
+        ),
+      );
+    }
+
+    measurements.sort((a, b) => a.timestamp.compareTo(b.timestamp));
+
+    return measurements;
+  }
 @override
 Future<List<AlertItem>> getAlerts() async {
 final raw = await _getAuth('/api/boxes/${ApiConfig.deviceCode}/alerts');

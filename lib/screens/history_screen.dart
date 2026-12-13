@@ -67,9 +67,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             )
             .toList()
           ..sort((a, b) => a.timestamp.compareTo(b.timestamp));
-    final effectiveMeasurements = filteredMeasurements.isNotEmpty
-        ? filteredMeasurements
-        : _measurements;
+    final effectiveMeasurements = filteredMeasurements;
 
     return Scaffold(
       backgroundColor: AppColors.mainBackground,
