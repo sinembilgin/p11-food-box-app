@@ -134,7 +134,7 @@ return Measurement(
 @override
 Future<List<Measurement>> getLast24Hours() async {
 final readings = List<Map>.from(
-  _asMapList(await _getAuth('/api/boxes/${ApiConfig.deviceCode}/readings?limit=200')).reversed,
+  _asMapList(await _getAuth('/api/boxes/${ApiConfig.deviceCode}/analytics/readings?hours=24')).reversed,
 );
 double? lastTemp;
 double? lastHum;

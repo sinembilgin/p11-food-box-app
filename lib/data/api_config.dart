@@ -5,7 +5,7 @@ import 'api_secrets.dart';
 class ApiConfig {
 static const bool useFakeData = false;
 
-static const String defaultBaseUrl = 'http://192.168.1.117:5020';
+static const String defaultBaseUrl = 'https://smart-food-box-api.onrender.com';
 static String baseUrl = defaultBaseUrl;
 
 static const String deviceCode = 'box-01';
