@@ -55,6 +55,12 @@ class FakeSensorRepository implements SensorRepository {
   }
 
   @override
+  Future<void> markAlertAsRead(int id) async {}
+
+  @override
+  Future<void> markAllAlertsAsRead() async {}
+
+  @override
   Future<DeviceStatus> getDeviceStatus() async => DeviceStatus(
         name: 'Smart Food Box',
         deviceCode: 'box-01',

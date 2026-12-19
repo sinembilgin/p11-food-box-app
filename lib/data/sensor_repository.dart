@@ -11,6 +11,8 @@ abstract class SensorRepository {
   Future<Measurement> getLatest();
   Future<List<Measurement>> getLast24Hours();
   Future<List<AlertItem>> getAlerts();
+  Future<void> markAlertAsRead(int id);
+  Future<void> markAllAlertsAsRead();
   Future<DeviceStatus> getDeviceStatus();
   Future<List<FoodItem>> getItems();
   Future<List<FoodCategoryItem>> getCategories();

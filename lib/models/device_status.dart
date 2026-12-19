@@ -4,6 +4,8 @@ class DeviceStatus {
   final bool online;
   final int? batteryLevel;
   final DateTime? lastSeenAt;
+  final bool? isLidOpen;
+  final double? weightGrams;
 
   const DeviceStatus({
     required this.name,
@@ -11,5 +13,7 @@ class DeviceStatus {
     required this.online,
     this.batteryLevel,
     this.lastSeenAt,
+    this.isLidOpen,
+    this.weightGrams,
   });
 }

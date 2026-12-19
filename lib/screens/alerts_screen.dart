@@ -14,6 +14,8 @@ class AlertsScreen extends StatefulWidget {
 
 class _AlertsScreenState extends State<AlertsScreen> {
   late Future<List<AlertItem>> _alertsFuture;
+  bool _markingAll = false;
+  final Set<int> _markingIds = <int>{};
 
   @override
   void initState() {
@@ -34,6 +36,42 @@ class _AlertsScreenState extends State<AlertsScreen> {
     return alerts;
   }
 
+  Future<void> _markSingleRead(AlertItem alert) async {
+    if (alert.isRead || _markingIds.contains(alert.id)) return;
+    setState(() => _markingIds.add(alert.id));
+    try {
+      await sensorRepository.markAlertAsRead(alert.id);
+      await _refresh();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to mark alert as read: $e')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _markingIds.remove(alert.id));
+      }
+    }
+  }
+
+  Future<void> _markAllRead() async {
+    if (_markingAll) return;
+    setState(() => _markingAll = true);
+    try {
+      await sensorRepository.markAllAlertsAsRead();
+      await _refresh();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed to mark all as read: $e')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _markingAll = false);
+      }
+    }
+  }
+
   Future<void> _refresh() async {
     final next = _loadAndNotify();
     setState(() {
@@ -50,6 +88,19 @@ class _AlertsScreenState extends State<AlertsScreen> {
         backgroundColor: AppColors.mainBackground,
         surfaceTintColor: Colors.transparent,
         toolbarHeight: 88,
+        actions: [
+          TextButton(
+            onPressed: _markingAll ? null : _markAllRead,
+            child: _markingAll
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('Mark all'),
+          ),
+          const SizedBox(width: 8),
+        ],
         title: const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.center,
@@ -183,11 +234,20 @@ class _AlertsScreenState extends State<AlertsScreen> {
                         ),
                         trailing: a.isRead
                             ? null
-                            : const Icon(
-                                Icons.circle,
-                                size: 10,
-                                color: AppColors.primaryBlue,
-                              ),
+                            : (_markingIds.contains(a.id)
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(strokeWidth: 2),
+                                  )
+                                : IconButton(
+                                    tooltip: 'Mark as read',
+                                    icon: const Icon(
+                                      Icons.done_all,
+                                      color: AppColors.primaryBlue,
+                                    ),
+                                    onPressed: () => _markSingleRead(a),
+                                  )),
                       ),
                     ),
                   ),

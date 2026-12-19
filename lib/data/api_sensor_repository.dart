@@ -84,6 +84,17 @@ if (res.statusCode < 200 || res.statusCode >= 300) {
 }
 }
 
+Future<void> _patchAuth(String path, {Map<String, dynamic>? payload}) async {
+  final uri = Uri.parse("${ApiConfig.baseUrl}$path");
+  Future<http.Response> send(String token) => _client.patch(uri, headers: {"Accept": "application/json", "Authorization": "Bearer $token", if (payload != null) "Content-Type": "application/json"}, body: payload == null ? null : jsonEncode(payload));
+  var token = await _ensureToken();
+  var res = await send(token);
+  if (res.statusCode == 401) { _token = null; token = await _ensureToken(); res = await send(token); }
+  if (res.statusCode == 401) throw Exception("Unauthorized (401): please check API token.");
+  if (res.statusCode == 404) throw Exception("Not found (404): resource or box does not exist.");
+  if (res.statusCode < 200 || res.statusCode >= 300) throw Exception("HTTP ${res.statusCode} on $path: ${res.body}");
+}
+
 List<Map<dynamic, dynamic>> _asMapList(dynamic raw) {
 final items = raw is List ? raw : (raw is Map && raw['items'] is List ? raw['items'] : const []);
 return List<Map<dynamic, dynamic>>.from(items.whereType<Map>());
@@ -206,6 +217,16 @@ return _asMapList(raw)
 }
 
 @override
+Future<void> markAlertAsRead(int id) async {
+  await _patchAuth('/api/alerts/$id/read');
+}
+
+@override
+Future<void> markAllAlertsAsRead() async {
+  await _patchAuth('/api/boxes/${ApiConfig.deviceCode}/alerts/read');
+}
+
+@override
 Future<DeviceStatus> getDeviceStatus() async {
 final box = _selectBox(_asMapList(await _getAuth('/api/boxes')));
 final rawBattery = box['batteryLevel'];
@@ -215,6 +236,8 @@ return DeviceStatus(
   online: _parseString(box['connectionStatus']).toLowerCase() == 'online',
   batteryLevel: rawBattery == null ? null : _parseInt(rawBattery),
   lastSeenAt: _parseDateTime(box['lastSeenAt']),
+  isLidOpen: box['isLidOpen'] is bool ? box['isLidOpen'] as bool : null,
+  weightGrams: box['weight'] == null ? null : _parseDouble(box['weight']),
 );
 }
 
