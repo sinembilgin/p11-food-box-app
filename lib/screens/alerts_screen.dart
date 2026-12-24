@@ -226,7 +226,8 @@ class _AlertsScreenState extends State<AlertsScreen> {
                           ),
                         ),
                         subtitle: Text(
-                          TimeOfDay.fromDateTime(a.createdAt).format(context),
+                          TimeOfDay.fromDateTime(a.createdAt.toLocal())
+                              .format(context),
                           style: const TextStyle(
                             fontSize: AppFontSizes.description,
                             color: AppColors.secondaryText,
