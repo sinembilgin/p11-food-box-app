@@ -358,7 +358,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        'Last update: ${TimeOfDay.fromDateTime(m.timestamp).format(context)}',
+                        'Last update: ${TimeOfDay.fromDateTime(m.timestamp.toLocal()).format(context)}',
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           fontSize: 13,
