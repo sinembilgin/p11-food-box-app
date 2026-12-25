@@ -404,6 +404,15 @@ class _DeviceStrip extends StatelessWidget {
             avatar: const Icon(Icons.battery_std, size: 18),
             label: Text('$battery %'),
           ),
+        if (device?.isLidOpen != null)
+          Chip(
+            avatar: Icon(
+              device!.isLidOpen! ? Icons.lock_open_rounded : Icons.lock_outline_rounded,
+              size: 18,
+              color: device!.isLidOpen! ? Colors.orange : Colors.green,
+            ),
+            label: Text(device!.isLidOpen! ? 'Lid: Open' : 'Lid: Closed'),
+          ),
         if (stale)
           const Chip(
             avatar: Icon(Icons.schedule, size: 18, color: Colors.orange),
